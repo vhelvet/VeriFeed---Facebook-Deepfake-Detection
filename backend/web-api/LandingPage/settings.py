@@ -22,7 +22,8 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = [
     'localhost',
     '127.0.0.1',
-    'https://verifeed-backend-production.up.railway.app',
+    'verifeed-backend-production.up.railway.app',
+    '.railway.app',
 ]
 
 # INSTALLED APPS
@@ -57,9 +58,10 @@ MIDDLEWARE = [
 
 # CORS CONFIGURATION - Production
 CORS_ALLOWED_ORIGINS = [
-    'https://your-frontend.vercel.app',  # Replace with your Vercel URL
+    'https://your-frontend.vercel.app',  # Replace with your actual Vercel URL
     'http://localhost:5173',
-    'http://localhost:5184',
+    'http://localhost:5174',
+    'http://localhost:3000',
 ]
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
@@ -76,57 +78,21 @@ CORS_ALLOW_HEADERS = [
 
 # CSRF CONFIGURATION
 CSRF_TRUSTED_ORIGINS = [
-    'https://your-backend.railway.app',  # Replace with your Railway URL
-    'https://your-frontend.vercel.app',  # Replace with your Vercel URL
+    'https://verifeed-backend-production.up.railway.app',
+    'https://your-frontend.vercel.app',  # Replace with your actual Vercel URL
     'http://localhost:5173',
-    'http://localhost:5184',
+    'http://localhost:5174',
+    'http://localhost:3000',
 ]
-import dj_database_url
 
-# DATABASE - Railway MySQL with local fallback
-if os.environ.get('DATABASE_URL'):
-    # Use Railway's DATABASE_URL in production
-    DATABASES = {
-        'default': dj_database_url.config(
-            default=os.environ.get('DATABASE_URL'),
-            conn_max_age=600,
-            conn_health_checks=True,
-        )
-    }
-else:
-    # Local development fallback
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.environ.get('MYSQLDATABASE', 'verifeed'),
-            'USER': os.environ.get('MYSQLUSER', 'root'),
-            'PASSWORD': os.environ.get('MYSQLPASSWORD', ''),
-            'HOST': os.environ.get('MYSQLHOST', '127.0.0.1'),
-            'PORT': os.environ.get('MYSQLPORT', '3306'),
-            'OPTIONS': {
-                "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
-                "charset": "utf8mb4",
-            },
-        }
-    }
-
-# Fallback for local development
-# DATABASE - Railway MySQL (NO dj_database_url)
+# DATABASE - Railway MySQL with dj_database_url
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.environ.get('MYSQLDATABASE'),
-        'USER': os.environ.get('MYSQLUSER'),
-        'PASSWORD': os.environ.get('MYSQLPASSWORD'),
-        'HOST': os.environ.get('MYSQLHOST'),
-        'PORT': os.environ.get('MYSQLPORT', '3306'),
-        'OPTIONS': {
-            "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
-            "charset": "utf8mb4",
-        },
-    }
+    'default': dj_database_url.config(
+        default=os.environ.get('DATABASE_URL', 'mysql://***REMOVED***'),
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
 }
-
 
 # REST FRAMEWORK
 REST_FRAMEWORK = {
