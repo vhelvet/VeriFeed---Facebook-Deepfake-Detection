@@ -21,7 +21,7 @@ python src/app.py             # http://localhost:5000
 Put the same `API_KEY` in `extension/scripts/auth.js`, then load `release/extension/` from `chrome://extensions`
 (Developer mode → Load unpacked).
 
-> **Not included:** `extension/manifest.json` and this build's model checkpoint (`model_acc_89.05_epoch21_20251110_213016.pt`
-> in `backend/models/`). Both were stored with Git LFS and their contents are no longer available on GitHub. Restore them from
+> **Not included:** `extension/manifest.json` and this build's model checkpoint (`backend/src/app.py` expects
+> `backend/models/model_acc_89.05_epoch21_20251110_213016.pt`). Both were stored with Git LFS and their contents are no longer available on GitHub. Restore them from
 > a local copy, or use the working extension in [`verifeed-extension/`](../verifeed-extension) and the API in
 > [`verifeed-backend/`](../verifeed-backend).
