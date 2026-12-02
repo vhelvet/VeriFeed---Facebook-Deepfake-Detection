@@ -79,3 +79,8 @@ venv.bak/
 *.iml
 *.ipr
 *.iws
+
+# Local secrets
+.env
+.env.*
+!.env.example

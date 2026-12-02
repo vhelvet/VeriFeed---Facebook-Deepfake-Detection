@@ -125,16 +125,16 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 python -c "import secrets; print(secrets.token_hex(32))"
 4. Set File Permissions
 bashchmod 600 .env  # Only owner can read/write
-chmod 755 app8_production_secured.py
+chmod 755 secured.py
 chmod -R 755 models/
 
 🚀 Running the Server
 Development Mode (Testing Only)
 bashexport FLASK_DEBUG=True
-python app8_production_secured.py
+python secured.py
 Production Mode (Waitress)
 bash# Ensure FLASK_DEBUG=False in .env
-python app8_production_secured.py
+python secured.py
 Using systemd (Recommended)
 Create /etc/systemd/system/verifeed.service:
 ini[Unit]
@@ -146,7 +146,7 @@ Type=simple
 User=verifeed
 WorkingDirectory=/opt/verifeed-backend
 Environment="PATH=/opt/verifeed-backend/venv/bin"
-ExecStart=/opt/verifeed-backend/venv/bin/python app8_production_secured.py
+ExecStart=/opt/verifeed-backend/venv/bin/python secured.py
 Restart=always
 RestartSec=10
 StandardOutput=journal
@@ -192,7 +192,7 @@ USER verifeed
 
 EXPOSE 5000
 
-CMD ["python", "app8_production_secured.py"]
+CMD ["python", "secured.py"]
 Build and run:
 bashdocker build -t verifeed-api .
 docker run -d \
@@ -301,7 +301,7 @@ ls -lh models/
 ls -la models/model_acc_88.89_epoch25_20251108_095329.pt
 
 # View detailed error
-FLASK_DEBUG=True python app8_production_secured.py
+FLASK_DEBUG=True python secured.py
 2. Rate Limit Issues
 bash# Check rate limit configuration
 grep RATE_LIMIT .env
