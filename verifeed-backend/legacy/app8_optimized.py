@@ -33,10 +33,16 @@ app = Flask(__name__)
 
 # --- SECURITY CONFIGURATION ---
 SECRET_KEY = os.environ.get('JWT_SECRET_KEY', secrets.token_hex(32))
-API_KEY = os.environ.get('API_KEY', '5hTeoaOm5m-91clhe2iVqKy2jpkiN54JLQ4vNbiDodU')
-ADMIN_API_KEY = os.environ.get('ADMIN_API_KEY', 'rtiyXgE920lCbBdo0-ZTVmS6nKwA1IOGqCX_SUXUlFI')
+API_KEY = os.environ.get('API_KEY') or ''
+ADMIN_API_KEY = os.environ.get('ADMIN_API_KEY') or ''
+if not API_KEY:
+    # No key configured: generate a throwaway one so the server never runs with a published default.
+    API_KEY = secrets.token_urlsafe(32)
+    print("WARNING: API_KEY is not set. Generated a temporary key for this run; "
+          "set API_KEY in .env and use the same value in the extension.")
+if not ADMIN_API_KEY:
+    ADMIN_API_KEY = secrets.token_urlsafe(32)
 
-print(f"🔑 DEBUG: Backend is using API_KEY: {API_KEY[:10]}...{API_KEY[-10:]}")
 
 # CORS Configuration
 CORS(app, resources={

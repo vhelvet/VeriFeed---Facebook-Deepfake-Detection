@@ -1,102 +1,120 @@
-# VeriFeed1.0
+# VeriFeed: Deepfake Detection for Facebook Videos
 
-VeriFeed is a Browser extension that detects deepfake videos on social media platforms like Facebook. It uses a deep learning model (ResNext50 + LSTM) to analyze videos and provide real-time deepfake detection.
->>>>>>> Stashed changes
-=======
-VeriFeed is a Browser extension that detects deepfake videos on social media platforms like Facebook. It uses a deep learning model (ResNext50 + LSTM) to analyze videos and provide real-time deepfake detection.
-=======
-VeriFeed is a Browser extension that detects deepfake videos on social media platforms like Facebook. It uses a deep learning model (ResNext50 + LSTM) to analyze videos and provide real-time deepfake detection.
->>>>>>> Stashed changes
+VeriFeed is a Chrome extension and Flask API that check videos in the Facebook feed for signs of face-swap deepfakes.
+The extension captures frames from a video while you scroll, the API classifies them with a ResNeXt-50 + bidirectional
+LSTM model, and the result appears on the post with a plain-language explanation.
 
-## Project Structure
+Capstone project by Angel Melindo ([@vhelvet](https://github.com/vhelvet)) and Princess Gwenn Destura, built on the
+open-source [Deepfake Detection using Deep Learning](https://github.com/abhijitjadhav1998/Deepfake_detection_using_deep_learning)
+project by Abhijit Jadhav et al. (GPL-3.0). See [Acknowledgments](#acknowledgments) for what came from that project.
+
+## Problem
+
+Deepfake videos spread on social feeds faster than they can be fact-checked, and most viewers have no way to check a video
+where they actually see it. VeriFeed puts a detector inside the feed.
+
+## How it works
 
 ```
-verifeed/
-├── verifeed-backend/          # Flask API server for deepfake detection
-│   ├── app.py                # Main Flask application
-│   ├── requirements.txt      # Python dependencies
-│   └── test_api.py          # API testing script
-├── verifeed-extension/       # Browser extension
-│   ├── manifest.json        # Extension manifest
-│   ├── content.js           # Content script for Facebook
-│   ├── background.js        # Background script
-│   ├── popup.html          # Extension popup UI
-│   ├── popup.js            # Popup JavaScript
-│   └── styles.css          # Extension styles
-└── deepfake_detection/      # Original deepfake detection code
+Facebook page                       Chrome extension (MV3)                      Flask API (secured.py)
+─────────────                       ──────────────────────                      ──────────────────────
+<video> appears in feed  ──►  MutationObserver finds the video
+                              captures frames to <canvas> (JPEG, base64)
+                              gets a JWT with its API key            ──►  POST /auth/token
+                              sends frames                           ──►  POST /predict
+                                                                           validate input (size, count, base64)
+                                                                           sample frames → detect & crop faces
+                                                                           resize 112×112, normalize
+                                                                           ResNeXt-50 features → BiLSTM → softmax
+                              shows a REAL / FAKE badge, confidence  ◄──  { prediction, confidence, … }
+                              and a template-generated explanation
 ```
 
-## Setup Instructions
+## Features
 
-### 1. Backend Server Setup
+**Extension (`verifeed-extension/`)**
+- Content script detects videos in the Facebook feed (including ones loaded while scrolling) and samples frames
+  from them with a canvas.
+- Overlay on each analyzed video shows the verdict and confidence. A template-based natural-language generator turns the
+  numbers into a short explanation.
+- Popup with an on/off switch, server status and settings. JWT tokens are cached and refreshed
+  automatically.
 
-1. Navigate to the backend directory:
-   ```bash
-   cd verifeed-backend
-   ```
+**API (`verifeed-backend/secured.py`)**
+- `POST /predict` and `POST /frame_analyze`: frame-sequence classification
+- API-key → JWT authentication, admin-only model endpoints, configurable CORS origins
+- Rate limiting (Flask-Limiter), request size limits, frame-count limits and base64 validation against abuse
+- Face detection and cropping with `face_recognition` before inference, with smart frame sampling for long clips
+- All configuration via environment variables (`.env.example`)
 
-2. Install Python dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+**Model**
+- ResNeXt-50 (ImageNet weights) frame encoder → 2-layer bidirectional LSTM → classifier, 20-frame sequences at 112×112
+- Training code in `deepfake_detection/` (PyTorch) and notebooks in `Model Creation/`, using FaceForensics++,
+  Celeb-DF and DFDC data
 
-3. Run the Flask server:
-   ```bash
-   python app.py
-   ```
+## Tech stack
 
-The server will start on `http://localhost:5000`
+Python · PyTorch · torchvision · face_recognition (dlib) · OpenCV · Flask · Flask-Limiter · PyJWT ·
+JavaScript (Chrome Extension Manifest V3) · HTML/CSS
 
-### 2. Browser Extension Setup
+## Getting started
 
-1. Open Browser and go to `browser://extensions/`
-2. Enable "Developer mode" (toggle in top right)
-3. Click "Load unpacked"
-4. Select the `verifeed-extension` directory
-5. The VeriFeed extension should now appear in your toolbar
+### 1. Backend
 
-### 3. Usage
+Requires Python 3.10+ and a C++ build toolchain for `dlib` (CMake + compiler).
 
-1. Make sure the backend server is running
-2. Navigate to Facebook and find a video post
-3. The extension will automatically analyze videos and show detection results
-4. Click the VeriFeed extension icon to see detailed information
+```bash
+git clone https://github.com/vhelvet/VeriFeed---Facebook-Deepfake-Detection.git
+cd VeriFeed---Facebook-Deepfake-Detection/verifeed-backend
+python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
+pip install -r requirements_production.txt
+python generate_keys.py                              # prints fresh keys
+cp .env.example .env                                 # paste the keys into .env
+python secured.py                                    # http://localhost:5000
+```
 
-## API Endpoints
+`secured.py` loads `models/model_acc_88.89_epoch25_20251108_095329.pt`. The model checkpoints are stored with
+**Git LFS**: run `git lfs pull` after cloning. Set `MODELS_DIR` if you keep them somewhere else.
 
-- `GET /health` - Health check endpoint
-- `GET /model_info` - Get model information
-- `POST /analyze` - Analyze a video for deepfakes
-- `POST /batch_analyze` - Analyze multiple videos
+### 2. Extension
 
-## Model Information
+1. Put the backend's `API_KEY` in `verifeed-extension/auth.js` and `verifeed-extension/content.js` (`PASTE_YOUR_API_KEY_HERE`).
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `verifeed-extension/`.
+3. Add the extension's ID to `ALLOWED_ORIGINS` in `.env` (`chrome-extension://<id>`) and restart the backend.
+4. Open Facebook and play a video.
 
-- **Architecture**: ResNext50 + LSTM
-- **Input Size**: 112x112 pixels
-- **Sequence Length**: 20 frames
-- **Classes**: FAKE, REAL
-- **Device**: CPU/GPU auto-detection
+### 3. API checks
 
-## Current Status
+With the server running: `python test_api.py`, `python test_auth.py`, `python test_security.py` (set `API_KEY` at the
+top of the scripts first). `deepfake_detection/test_basic.py` checks the model package without a server.
 
-✅ Backend server running successfully on port 5000  
-✅ API endpoints working correctly  
-✅ Browser extension files created  
-✅ Deep learning model initialized  
-✅ Pre-trained model weights loaded (10 models available)  
-✅ Real video processing integration  
+## Repository layout
 
-## Next Steps
+```
+verifeed-extension/     Chrome extension (content script, popup, auth, NLG)
+verifeed-backend/       Flask API: secured.py (maintained), models/, deployment scripts, API test scripts
+  legacy/               earlier iterations of the API
+deepfake_detection/     PyTorch model, dataset loader, training and prediction code
+Model Creation/         preprocessing / training / prediction notebooks (from the original project)
+Django Application/     original project's Django web demo (upload a video, get a prediction)
+Documentation/          original project's paper, report and poster
+experiments/            Xception backbone experiment checkpoint
+```
 
-1. Add pre-trained model weights for accurate detection
-2. Implement real video download/processing from social media
-3. Add more social media platform support
-4. Improve UI/UX of the Browser extension
-5. Add batch processing capabilities
+## Limitations
 
-## Development Notes
+- An API key shipped inside a browser extension can be extracted by anyone who installs it. The key and rate limits
+  stop casual misuse; per-user sign-in would be needed for a public release.
+- Facebook's page structure changes often, so the video detection in the content script may need updating.
+- The model was trained on public research datasets (mostly frontal face-swaps). Accuracy on compressed, cropped or
+  non-face-swap social media content will be lower than on held-out test data.
 
-- The backend uses Flask with CORS enabled for extension communication
-- The model is initialized with random weights (demo mode)
-- Video validation currently fails for non-existent URLs (expected behavior)
-- Extension injects detection UI into Facebook video posts
+## Acknowledgments
+
+The model architecture, the preprocessing and training notebooks (`Model Creation/`), the Django demo app
+(`Django Application/`) and the `Documentation/` folder come from
+[abhijitjadhav1998/Deepfake_detection_using_deep_learning](https://github.com/abhijitjadhav1998/Deepfake_detection_using_deep_learning)
+by Abhijit Jadhav, Abhishek Patange, Hitendra Patil and Jay Patel. The browser extension, the secured Flask API,
+the bidirectional-LSTM variant and the retrained checkpoints were built for VeriFeed.
+
+Licensed under GPL-3.0, the same license as the original project (see [LICENSE](LICENSE)).

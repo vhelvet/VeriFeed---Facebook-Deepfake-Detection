@@ -6,7 +6,7 @@
 class VerifeedAuth {
     constructor() {
         this.apiUrl = 'http://localhost:5000';
-        this.apiKey = 'XH2WfD9kvqpeuiFdtwyQVSHoEuNsHuStf1wdbG0oIyM';  // ← PASTE YOUR API_KEY HERE!
+        this.apiKey = 'PASTE_YOUR_API_KEY_HERE';  // must match API_KEY in the backend's .env
         this.token = null;
         this.tokenExpiry = null;
         
