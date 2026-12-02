@@ -1,0 +1,5 @@
+# GitHub language stats: count VeriFeed's own code, not the original project's notebooks or archived copies
+ml/notebooks/** linguist-vendored
+archive/** linguist-vendored
+docs/** linguist-documentation
+backend/detection-api/legacy/** linguist-vendored
