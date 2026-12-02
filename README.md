@@ -64,8 +64,8 @@ JavaScript (Chrome Extension Manifest V3) · HTML/CSS
 Requires Python 3.10+ and a C++ build toolchain for `dlib` (CMake + compiler).
 
 ```bash
-git clone https://github.com/vhelvet/VeriFeed---Facebook-Deepfake-Detection.git
-cd VeriFeed---Facebook-Deepfake-Detection/verifeed-backend
+git clone https://github.com/vhelvet/verifeed.git
+cd verifeed/verifeed-backend
 python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
 pip install -r requirements_production.txt
 python generate_keys.py                              # prints fresh keys
