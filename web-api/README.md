@@ -1,229 +1,95 @@
-# 🧠 VeriFeed Backend (Django REST Framework)
+# VeriFeed Web API
 
-This repository contains the **backend** for the **VeriFeed Deepfake Detection System**.  
-It provides secure **API endpoints** for authentication, user management, feedback collection, and AI-based content verification.  
-Built using **Django**, **Django REST Framework**, and **MySQL**.
+Django REST API behind the **VeriFeed** website: user accounts, profiles and the review/feedback system for the VeriFeed
+deepfake-detection browser extension.
 
----
+Part of the VeriFeed project:
+[deepfake detection model + extension](https://github.com/vhelvet/VeriFeed---Facebook-Deepfake-Detection) ·
+**web API (this repo)**. The website's Vue.js frontend is in a separate repository.
 
-## ⚙️ Overview
+![CI](https://github.com/vhelvet/officialVeriFeedBackend/actions/workflows/ci.yml/badge.svg)
 
-The backend serves as the core of VeriFeed, responsible for:
+## Features
 
-- 🔐 **User Authentication & Authorization** (JWT-based)  
-- 💬 **Feedback Management** – Store and retrieve user reviews  
-- 📸 **Profile Management** – Handle user details and avatars  
-- ⚙️ **Deepfake Detection Integration** – Connects to AI detection service (from frontend)  
-- 🧩 **API for Vue.js Frontend** – Provides REST endpoints consumed by the VeriFeed web extension  
+- **Accounts:** registration (multipart, with optional profile picture and birthday), JWT access/refresh tokens
+  (SimpleJWT), profile view/update, profile-picture upload and removal (5 MB limit, image types only), logout.
+- **Reviews:** 1–5 star reviews per service, one review per user per service, edit/delete restricted to the author,
+  “helpful” votes, per-service rating summaries and per-user statistics.
+- **Feedback:** authenticated users can send free-text feedback to the team.
+- **Configuration:** settings come from the environment, so the API runs on SQLite with no setup and on MySQL in deployment.
 
----
+## Tech stack
 
-## 🧰 Technologies Used
+Python · Django 5.2 · Django REST Framework · SimpleJWT · django-cors-headers · Pillow · MySQL / SQLite · GitHub Actions
 
-| Component | Technology |
-|------------|-------------|
-| Framework | [Django 5.x](https://www.djangoproject.com/) |
-| API | [Django REST Framework (DRF)](https://www.django-rest-framework.org/) |
-| Database | [MySQL](https://www.mysql.com/) |
-| Authentication | JWT (via `rest_framework_simplejwt`) |
-| CORS | `django-cors-headers` |
-| Environment | Python 3.11+ |
+## API overview
 
----
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/api/accounts/register/` | — | Create an account; returns a JWT pair |
+| POST | `/api/token/` · `/api/token/refresh/` | — | Obtain / refresh a JWT |
+| GET, PUT, PATCH | `/api/accounts/profile/` | JWT | View or update your profile |
+| POST | `/api/accounts/upload-profile-picture/` | JWT | Upload a profile picture |
+| DELETE | `/api/accounts/remove-profile-picture/` | JWT | Remove it |
+| GET, POST | `/api/reviews/` | JWT to post | List or create reviews |
+| PATCH, DELETE | `/api/reviews/<id>/` | Author | Edit or delete your review |
+| GET | `/api/reviews/my_reviews/` | JWT | Your reviews |
+| POST | `/api/reviews/<id>/helpful/` | JWT | Toggle a “helpful” vote |
+| GET | `/api/services/<name>/reviews/` · `/api/services/<name>/summary/` | — | Reviews and rating summary for a service |
+| POST | `/api/feedback/` | JWT | Send feedback |
 
-## 🛠️ Installation Guide
+Authenticated requests send `Authorization: Bearer <access token>`.
 
-### 1️⃣ Clone the Repository
+## Getting started
+
+Requires Python 3.11+.
+
 ```bash
-git clone https://github.com/christinaesico456/VeriFeed-Backend.git
-cd VeriFeed-Backend
-```
-
----
-
-### 2️⃣ Create and Activate a Virtual Environment
-It’s best practice to isolate dependencies.
-
-```bash
+git clone https://github.com/vhelvet/officialVeriFeedBackend.git
+cd officialVeriFeedBackend
 python -m venv venv
-venv\Scripts\activate
-```
-
-For macOS/Linux:
-```bash
-source venv/bin/activate
-```
-
----
-
-### 3️⃣ Install Required Packages
-Install Django and dependencies:
-```bash
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-If the file isn’t present, manually install the essentials:
-```bash
-pip install django
-pip install djangorestframework
-pip install django-cors-headers
-pip install mysqlclient
-pip install djangorestframework-simplejwt
-```
-
----
-
-### 4️⃣ MySQL Configuration
-Make sure MySQL Server is running, and create a new database.
-
-**Example MySQL credentials:**
-
-| Field | Value |
-|-------|--------|
-| Database Name | verifeed_db |
-| Username | root |
-| Password | ***REMOVED*** |
-
-Then configure your database in `settings.py`:
-```python
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'verifeed_db',
-        'USER': 'root',
-        'PASSWORD': '***REMOVED***',
-        'HOST': 'localhost',
-        'PORT': '3306',
-    }
-}
-```
-
----
-
-### 5️⃣ Apply Migrations
-```bash
-python manage.py makemigrations
 python manage.py migrate
-```
-
----
-
-### 6️⃣ Create a Superuser
-```bash
-python manage.py createsuperuser
-```
-
-Then use the following credentials (already created):
-
-| Field | Value |
-|--------|--------|
-| Username | verifeed |
-| Password | Akoaymagaling456 |
-
----
-
-### 7️⃣ Run the Development Server
-```bash
+python manage.py createsuperuser  # optional, for /admin
 python manage.py runserver
 ```
 
-Server runs at:  
-👉 **http://127.0.0.1:8000/**
+### Configuration
 
----
+Copy `.env.example` and export the values. If `DB_NAME` is unset, the API uses a local SQLite file.
 
-### 8️⃣ API Endpoints Overview
+| Variable | Purpose |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | Required outside local development |
+| `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS` | Production hardening |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins when `DJANGO_DEBUG=False` |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | MySQL connection |
 
-| Endpoint | Method | Description |
-|-----------|---------|-------------|
-| `/api/accounts/register/` | POST | Register a new user |
-| `/api/accounts/login/` | POST | Obtain JWT tokens |
-| `/api/accounts/profile/` | GET | View logged-in user profile |
-| `/api/reviews/` | GET / POST | Retrieve or submit feedback |
-| `/api/token/` | POST | Generate JWT access & refresh tokens |
+## Tests
 
----
-
-## 🧩 Environment Configuration
-
-If using environment variables, create a `.env` file in your backend root:
 ```bash
-SECRET_KEY=your_django_secret_key
-DEBUG=True
-ALLOWED_HOSTS=*
-DATABASE_NAME=verifeed_db
-DATABASE_USER=root
-DATABASE_PASSWORD=***REMOVED***
-DATABASE_HOST=localhost
-DATABASE_PORT=3306
+python manage.py test
 ```
 
----
+7 API tests cover registration, JWT login, review permissions and validation, and feedback. CI runs them on every
+push and pull request, together with `manage.py check` and a missing-migrations check.
 
-## 🔗 Frontend Integration
+## Project structure
 
-Your Vue.js Frontend communicates with this backend through the following base URL:
-```bash
-http://127.0.0.1:8000/api/
+```
+LandingPage/   project settings and URL routing
+accounts/      custom user model, registration, JWT login, profile pictures
+reviews/       reviews, helpful votes, summaries, feedback
+tests/         API tests
 ```
 
-Make sure your CORS settings allow frontend requests.  
-Add this to `settings.py`:
-```python
-INSTALLED_APPS = [
-    'corsheaders',
-    'rest_framework',
-    ...
-]
+## Contributors
 
-MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',
-    ...
-]
+Built as a team project by Angel Melindo ([@vhelvet](https://github.com/vhelvet)) and Christina Esico
+([@christinaesico456](https://github.com/christinaesico456)).
 
-CORS_ALLOW_ALL_ORIGINS = True
-```
+## Possible improvements
 
----
-
-## 📦 Dependencies Summary
-```bash
-Django==5.x
-djangorestframework==3.x
-django-cors-headers==4.x
-mysqlclient==2.x
-djangorestframework-simplejwt==5.x
-```
-
----
-
-## 🧪 Testing the API
-
-You can test API endpoints using **Postman** or **cURL**.  
-Base URL:
-```
-http://127.0.0.1:8000/api/
-```
-
-Example login test:
-```bash
-POST /api/accounts/login/
-{
-  "username": "verifeed",
-  "password": "Akoaymagaling456"
-}
-```
-
----
-
-## 🧑‍💻 Author
-
-Developed by **GANcd VeriF**  
-Academic Research Project – *De La Salle University – Dasmariñas*
-
----
-
-## 📜 License
-
-This project is intended for **academic and research use only**.  
-Do not redistribute or commercialize without permission from the authors.
+- Merge the duplicate quick-review and summary endpoints (`views.py` and `api_views.py`) into one implementation.
+- Remove the debugging `test-endpoint/` route.
