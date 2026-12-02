@@ -1,13 +1,9 @@
-# VeriFeed Web API
+# VeriFeed Web API (`web-api/`)
 
 Django REST API behind the **VeriFeed** website: user accounts, profiles and the review/feedback system for the VeriFeed
 deepfake-detection browser extension.
 
-Part of the VeriFeed project:
-[deepfake detection model + extension](https://github.com/vhelvet/VeriFeed---Facebook-Deepfake-Detection) ·
-**web API (this repo)**. The website's Vue.js frontend is in a separate repository.
-
-![CI](https://github.com/vhelvet/officialVeriFeedBackend/actions/workflows/ci.yml/badge.svg)
+Part of [VeriFeed](../README.md). The website's Vue.js frontend is not included in this repository.
 
 ## Features
 
@@ -45,8 +41,8 @@ Authenticated requests send `Authorization: Bearer <access token>`.
 Requires Python 3.11+.
 
 ```bash
-git clone https://github.com/vhelvet/officialVeriFeedBackend.git
-cd officialVeriFeedBackend
+git clone https://github.com/vhelvet/verifeed.git
+cd verifeed/web-api
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -72,7 +68,7 @@ Copy `.env.example` and export the values. If `DB_NAME` is unset, the API uses a
 python manage.py test
 ```
 
-7 API tests cover registration, JWT login, review permissions and validation, and feedback. CI runs them on every
+7 API tests cover registration, JWT login, review permissions and validation, and feedback. CI (`.github/workflows/web-api.yml`) runs them on every
 push and pull request, together with `manage.py check` and a missing-migrations check.
 
 ## Project structure

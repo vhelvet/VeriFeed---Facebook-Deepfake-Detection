@@ -1,9 +1,15 @@
-name: CI
+name: Web API
 
 on:
   push:
     branches: [main]
+    paths: ["web-api/**", ".github/workflows/web-api.yml"]
   pull_request:
+    paths: ["web-api/**", ".github/workflows/web-api.yml"]
+
+defaults:
+  run:
+    working-directory: web-api
 
 jobs:
   test:
@@ -14,6 +20,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: web-api/requirements.txt
       - run: pip install -r requirements.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
