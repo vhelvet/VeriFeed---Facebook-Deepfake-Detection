@@ -14,7 +14,7 @@ echo 6. The extension should now be installed!
 echo.
 echo Make sure the backend server is running:
 echo    cd verifeed-backend
-echo    python app.py
+echo    python secured.py
 echo.
 echo Then visit Facebook to see the "Verify" buttons!
 echo.

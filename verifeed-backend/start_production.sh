@@ -155,7 +155,7 @@ fi
 # Set file permissions
 echo -e "\n${GREEN}➤${NC} Setting file permissions..."
 chmod 600 .env
-chmod 755 app8_production_secured.py
+chmod 755 secured.py
 
 # Check if models directory exists
 if [ ! -d "models" ]; then
@@ -172,7 +172,7 @@ read -r response
 if [[ "$response" =~ ^([yY][eE][sS]|[yY])$ ]]; then
     echo -e "\n${GREEN}➤${NC} Running health check..."
     export FLASK_DEBUG=True
-    timeout 5 python app8_production_secured.py &
+    timeout 5 python secured.py &
     SERVER_PID=$!
     sleep 3
     
@@ -190,7 +190,7 @@ echo "Next steps:"
 echo "1. Update .env file with your secure keys"
 echo "2. Place your model file in models/ directory"
 echo "3. Run: source venv/bin/activate"
-echo "4. Run: python app8_production_secured.py"
+echo "4. Run: python secured.py"
 echo ""
 echo "For production deployment, see DEPLOYMENT_GUIDE.md"
 echo ""
