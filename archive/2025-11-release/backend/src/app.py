@@ -235,7 +235,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 possible_model_dirs = [
     os.path.join(SCRIPT_DIR, 'models'),
-    'verifeed-backend/models',
+    'backend/detection-api/models',
     'models'
 ]
 

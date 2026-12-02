@@ -4,8 +4,8 @@ VeriFeed is a Chrome extension and Flask API that check videos in the Facebook f
 The extension captures frames from a video while you scroll, the API classifies them with a ResNeXt-50 + bidirectional
 LSTM model, and the result appears on the post with a plain-language explanation.
 
-Everything for VeriFeed lives in this repository: the extension, the detection API, the website's REST API, the
-model training code and a packaged release.
+Everything for VeriFeed lives in this repository: `frontend/` (website), `backend/` (detection API and website API),
+`extension/` (Chrome extension) and `ml/` (model training).
 
 Capstone project by Angel Melindo ([@vhelvet](https://github.com/vhelvet)), Princess Gwenn Destura and Christina Esico, built on the
 open-source [Deepfake Detection using Deep Learning](https://github.com/abhijitjadhav1998/Deepfake_detection_using_deep_learning)
@@ -35,7 +35,7 @@ Facebook page                       Chrome extension (MV3)                      
 
 ## Features
 
-**Extension (`verifeed-extension/`)**
+**Extension (`extension/`)**
 - Content script detects videos in the Facebook feed (including ones loaded while scrolling) and samples frames
   from them with a canvas.
 - Overlay on each analyzed video shows the verdict and confidence. A template-based natural-language generator turns the
@@ -43,21 +43,21 @@ Facebook page                       Chrome extension (MV3)                      
 - Popup with an on/off switch, server status and settings. JWT tokens are cached and refreshed
   automatically.
 
-**API (`verifeed-backend/secured.py`)**
+**Detection API (`backend/detection-api/secured.py`)**
 - `POST /predict` and `POST /frame_analyze`: frame-sequence classification
 - API-key → JWT authentication, admin-only model endpoints, configurable CORS origins
 - Rate limiting (Flask-Limiter), request size limits, frame-count limits and base64 validation against abuse
 - Face detection and cropping with `face_recognition` before inference, with smart frame sampling for long clips
 - All configuration via environment variables (`.env.example`)
 
-**Website API (`web-api/`)**
+**Website API (`backend/web-api/`)**
 - Django REST Framework service for the VeriFeed website: JWT accounts, profile pictures, per-service reviews with
   “helpful” votes and rating summaries, and user feedback
-- 7 API tests, run by GitHub Actions on every change to `web-api/`. See [web-api/README.md](web-api/README.md)
+- 7 API tests, run by GitHub Actions on every change to `backend/web-api/`. See [backend/web-api/README.md](backend/web-api/README.md)
 
 **Model**
 - ResNeXt-50 (ImageNet weights) frame encoder → 2-layer bidirectional LSTM → classifier, 20-frame sequences at 112×112
-- Training code in `deepfake_detection/` (PyTorch) and notebooks in `Model Creation/`, using FaceForensics++,
+- Training code in `ml/deepfake_detection/` (PyTorch) and notebooks in `ml/notebooks/`, using FaceForensics++,
   Celeb-DF and DFDC data
 
 ## Tech stack
@@ -73,7 +73,7 @@ Requires Python 3.10+ and a C++ build toolchain for `dlib` (CMake + compiler).
 
 ```bash
 git clone https://github.com/vhelvet/verifeed.git
-cd verifeed/verifeed-backend
+cd verifeed/backend/detection-api
 python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
 pip install -r requirements_production.txt
 python generate_keys.py                              # prints fresh keys
@@ -86,33 +86,38 @@ python secured.py                                    # http://localhost:5000
 
 ### 2. Extension
 
-1. Put the backend's `API_KEY` in `verifeed-extension/auth.js` and `verifeed-extension/content.js` (`PASTE_YOUR_API_KEY_HERE`).
-2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `verifeed-extension/`.
+1. Put the backend's `API_KEY` in `extension/auth.js` and `extension/content.js` (`PASTE_YOUR_API_KEY_HERE`).
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder.
 3. Add the extension's ID to `ALLOWED_ORIGINS` in `.env` (`chrome-extension://<id>`) and restart the backend.
 4. Open Facebook and play a video.
 
 ### 3. Website API
 
-See [web-api/README.md](web-api/README.md): `cd web-api`, `pip install -r requirements.txt`, `python manage.py migrate`, `python manage.py runserver`.
+See [backend/web-api/README.md](backend/web-api/README.md): `cd backend/web-api`, `pip install -r requirements.txt`, `python manage.py migrate`, `python manage.py runserver`.
 
 ### 4. API checks
 
 With the server running: `python test_api.py`, `python test_auth.py`, `python test_security.py` (set `API_KEY` at the
-top of the scripts first). `deepfake_detection/test_basic.py` checks the model package without a server.
+top of the scripts first). `ml/deepfake_detection/test_basic.py` checks the model package without a server.
 
 ## Repository layout
 
 ```
-verifeed-extension/     Chrome extension (content script, popup, auth, NLG)
-verifeed-backend/       Flask detection API: secured.py (maintained), models/, deployment scripts, API test scripts
-  legacy/               earlier iterations of the detection API
-web-api/                Django REST API for the VeriFeed website (accounts, reviews, feedback) + tests
-release/                packaged November 2025 build: refactored extension (scripts/, styles/, assets/) + API
-deepfake_detection/     PyTorch model, dataset loader, training and prediction code
-Model Creation/         preprocessing / training / prediction notebooks (from the original project)
-Django Application/     original project's Django web demo (upload a video, get a prediction)
-Documentation/          original project's paper, report and poster
-experiments/            Xception backbone experiment checkpoint
+frontend/                   VeriFeed website (Vue.js), to be added
+backend/
+  detection-api/            Flask detection API: secured.py (maintained), models/, deployment scripts, API test scripts
+    legacy/                 earlier iterations of the detection API
+  web-api/                  Django REST API for the website (accounts, reviews, feedback) + tests
+extension/                  Chrome extension (content script, popup, auth, NLG)
+ml/
+  deepfake_detection/       PyTorch model, dataset loader, training and prediction code
+  notebooks/                preprocessing / training / prediction notebooks (from the original project)
+  experiments/              Xception backbone experiment checkpoint
+docs/
+  original-project/         original project's paper, report and poster
+archive/
+  2025-11-release/          packaged November 2025 build (refactored extension + API)
+  original-django-demo/     original project's Django web demo
 ```
 
 ## Limitations
@@ -125,8 +130,8 @@ experiments/            Xception backbone experiment checkpoint
 
 ## Acknowledgments
 
-The model architecture, the preprocessing and training notebooks (`Model Creation/`), the Django demo app
-(`Django Application/`) and the `Documentation/` folder come from
+The model architecture, the preprocessing and training notebooks (`ml/notebooks/`), the Django demo app
+(`archive/original-django-demo/`) and `docs/original-project/` come from
 [abhijitjadhav1998/Deepfake_detection_using_deep_learning](https://github.com/abhijitjadhav1998/Deepfake_detection_using_deep_learning)
 by Abhijit Jadhav, Abhishek Patange, Hitendra Patil and Jay Patel. The browser extension, the secured Flask API,
 the bidirectional-LSTM variant and the retrained checkpoints were built for VeriFeed.

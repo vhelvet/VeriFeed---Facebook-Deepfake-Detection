@@ -1,9 +1,9 @@
-# VeriFeed Web API (`web-api/`)
+# VeriFeed Web API (`backend/web-api/`)
 
 Django REST API behind the **VeriFeed** website: user accounts, profiles and the review/feedback system for the VeriFeed
 deepfake-detection browser extension.
 
-Part of [VeriFeed](../README.md). The website's Vue.js frontend is not included in this repository.
+Part of [VeriFeed](../../README.md). The website itself goes in [`frontend/`](../../frontend).
 
 ## Features
 
@@ -42,7 +42,7 @@ Requires Python 3.11+.
 
 ```bash
 git clone https://github.com/vhelvet/verifeed.git
-cd verifeed/web-api
+cd verifeed/backend/web-api
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt

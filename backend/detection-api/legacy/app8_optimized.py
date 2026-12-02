@@ -1,13 +1,11 @@
 """
-app8_production_secured.py
-VERIFEED PREDICTION BACKEND - PRODUCTION SECURED + DOS PREVENTION
-Comprehensive security implementation with rate limiting and input validation
+app8_optimized.py
+VERIFEED PREDICTION BACKEND - SECURED + OPTIMIZED
+Combines authentication with all performance optimizations
 """
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from flask_limiter import Limiter
-from flask_limiter.util import get_remote_address
 import torch
 import torch.nn as nn
 from torchvision import transforms, models
@@ -33,12 +31,7 @@ load_dotenv()
 # --- FLASK SETUP ---
 app = Flask(__name__)
 
-# --- PRODUCTION SECURITY CONFIGURATION ---
-app.config['DEBUG'] = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
-app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', secrets.token_hex(32))
-app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_CONTENT_MB', '100')) * 1024 * 1024  # 100MB default
-
-# Security Keys
+# --- SECURITY CONFIGURATION ---
 SECRET_KEY = os.environ.get('JWT_SECRET_KEY', secrets.token_hex(32))
 API_KEY = os.environ.get('API_KEY') or ''
 ADMIN_API_KEY = os.environ.get('ADMIN_API_KEY') or ''
@@ -50,29 +43,15 @@ if not API_KEY:
 if not ADMIN_API_KEY:
     ADMIN_API_KEY = secrets.token_urlsafe(32)
 
-# DoS Prevention Settings
-MAX_FRAMES_INPUT = int(os.environ.get('MAX_FRAMES_INPUT', '600'))  # Absolute max frames accepted
-REQUEST_TIMEOUT = int(os.environ.get('REQUEST_TIMEOUT', '60'))
-RATE_LIMIT_ENABLED = os.environ.get('RATE_LIMIT_ENABLED', 'true').lower() == 'true'
-RATE_LIMIT_PER_MINUTE = os.environ.get('RATE_LIMIT_PER_MINUTE', '20')
-RATE_LIMIT_PER_HOUR = os.environ.get('RATE_LIMIT_PER_HOUR', '200')
-RATE_LIMIT_PER_DAY = os.environ.get('RATE_LIMIT_PER_DAY', '1000')
 
-# Model Security
-ALLOW_MODEL_RELOAD = os.environ.get('ALLOW_MODEL_RELOAD', 'false').lower() == 'true'
-
-print(f"🛡️  Production Mode: {not app.config['DEBUG']}")
-print(f"🚦 Rate Limiting: {RATE_LIMIT_ENABLED}")
-print(f"📦 Max Content Size: {app.config['MAX_CONTENT_LENGTH'] / (1024*1024):.0f}MB")
-
-# --- CORS CONFIGURATION ---
-ALLOWED_ORIGINS = os.environ.get('ALLOWED_ORIGINS', 
-    'chrome-extension://iljbbfgejddphakhekbonjioflbodjoh,http://localhost,http://127.0.0.1'
-).split(',')
-
+# CORS Configuration
 CORS(app, resources={
     r"/*": {
-        "origins": ALLOWED_ORIGINS,
+        "origins": [
+            "chrome-extension://iljbbfgejddphakhekbonjioflbodjoh",
+            "http://localhost",
+            "http://127.0.0.1"
+        ],
         "methods": ["GET", "POST", "OPTIONS"],
         "allow_headers": [
             "Content-Type",
@@ -86,34 +65,8 @@ CORS(app, resources={
     }
 })
 
-# --- RATE LIMITING SETUP ---
-if RATE_LIMIT_ENABLED:
-    limiter = Limiter(
-        app=app,
-        key_func=get_remote_address,
-        default_limits=[f"{RATE_LIMIT_PER_DAY} per day", f"{RATE_LIMIT_PER_HOUR} per hour"],
-        storage_uri="memory://",
-        strategy="fixed-window"
-    )
-else:
-    # Create a dummy limiter that does nothing
-    class DummyLimiter:
-        def limit(self, *args, **kwargs):
-            def decorator(f):
-                return f
-            return decorator
-    limiter = DummyLimiter()
-
-# --- LOGGING CONFIGURATION ---
-logging.basicConfig(
-    level=logging.INFO if not app.config['DEBUG'] else logging.DEBUG,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-# Suppress verbose logs in production
-if not app.config['DEBUG']:
-    logging.getLogger('werkzeug').setLevel(logging.WARNING)
 
 # --- AUTHENTICATION DECORATORS ---
 @lru_cache(maxsize=256)
@@ -151,7 +104,7 @@ def requires_auth(f):
             except jwt.InvalidTokenError:
                 return jsonify({'error': 'Invalid token'}), 401
 
-        logger.warning(f"Unauthorized access attempt to {request.path} from {request.remote_addr}")
+        logger.warning(f"Unauthorized access to {request.path}")
         return jsonify({'error': 'Authentication required'}), 401
 
     return decorated
@@ -160,9 +113,6 @@ def requires_admin(f):
     """Decorator for admin-only endpoints"""
     @wraps(f)
     def decorated(*args, **kwargs):
-        if not ALLOW_MODEL_RELOAD:
-            return jsonify({'error': 'Model reload is disabled in production'}), 403
-            
         admin_key = request.headers.get('X-Admin-Key')
         
         if not admin_key:
@@ -171,51 +121,10 @@ def requires_admin(f):
         if hash_api_key(admin_key) == hash_api_key(ADMIN_API_KEY):
             return f(*args, **kwargs)
         else:
-            logger.warning(f"Invalid admin key attempt from {request.remote_addr}")
+            logger.warning(f"Invalid admin key from {request.remote_addr}")
             return jsonify({'error': 'Invalid admin key'}), 403
     
     return decorated
-
-# --- INPUT VALIDATION ---
-def validate_base64_string(s):
-    """Validate base64 string format and size"""
-    if not isinstance(s, str):
-        return False
-    
-    # Remove data URI prefix if present
-    if ',' in s:
-        s = s.split(',', 1)[1]
-    
-    # Check length (prevent extremely large inputs)
-    MAX_BASE64_LENGTH = 10 * 1024 * 1024  # 10MB per frame
-    if len(s) > MAX_BASE64_LENGTH:
-        return False
-    
-    # Basic base64 character check
-    try:
-        base64.b64decode(s, validate=True)
-        return True
-    except Exception:
-        return False
-
-def validate_frames_input(frames_b64):
-    """Comprehensive input validation for frames"""
-    if not isinstance(frames_b64, list):
-        return False, "frames must be a list"
-    
-    if len(frames_b64) == 0:
-        return False, "frames list cannot be empty"
-    
-    if len(frames_b64) > MAX_FRAMES_INPUT:
-        return False, f"Too many frames (max {MAX_FRAMES_INPUT} allowed)"
-    
-    # Sample check first few frames for validity
-    sample_size = min(5, len(frames_b64))
-    for i in range(sample_size):
-        if not validate_base64_string(frames_b64[i]):
-            return False, f"Invalid base64 data at frame {i}"
-    
-    return True, None
 
 # --- CONFIGURATION ---
 SEQUENCE_LENGTH = 20
@@ -235,16 +144,15 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 possible_model_dirs = [
     os.path.join(SCRIPT_DIR, 'models'),
-    'verifeed-backend/models',
+    'backend/detection-api/models',
     'models'
 ]
 
-MODELS_DIR = os.environ.get('MODELS_DIR', None)
-if MODELS_DIR is None:
-    for path in possible_model_dirs:
-        if os.path.exists(path):
-            MODELS_DIR = path
-            break
+MODELS_DIR = None
+for path in possible_model_dirs:
+    if os.path.exists(path):
+        MODELS_DIR = path
+        break
 
 if MODELS_DIR is None:
     MODELS_DIR = os.path.join(SCRIPT_DIR, 'models')
@@ -319,12 +227,6 @@ def load_model(model_path=None):
         if model_path is None:
             model_path = os.path.join(MODELS_DIR, MODEL_FILENAME)
         
-        # SECURITY: Prevent path traversal
-        if '..' in str(model_path) or not str(model_path).startswith(MODELS_DIR):
-            model_info['error'] = "Invalid model path (path traversal detected)"
-            logger.error(model_info['error'])
-            return False
-        
         try:
             logger.info(f"Attempting to load model from: {model_path}")
             
@@ -362,8 +264,7 @@ def load_model(model_path=None):
         except Exception as e:
             model_info['error'] = str(e)
             logger.error(f"Failed to load model: {e}")
-            if app.config['DEBUG']:
-                logger.error(traceback.format_exc())
+            logger.error(traceback.format_exc())
             return False
 
 load_model()
@@ -376,18 +277,12 @@ def get_detection_model():
     return "cnn" if DEVICE.type == "cuda" else "hog"
 
 def decode_base64_frame(b64_frame):
-    """Optimized frame decoding with error handling"""
+    """Optimized frame decoding"""
     try:
         if ',' in b64_frame:
             b64_frame = b64_frame.split(',', 1)[1]
         
         image_data = base64.b64decode(b64_frame)
-        
-        # SECURITY: Check decoded size
-        if len(image_data) > 20 * 1024 * 1024:  # 20MB limit per decoded frame
-            logger.warning("Decoded frame exceeds size limit")
-            return None
-            
         image = Image.open(io.BytesIO(image_data))
         
         if image.mode != 'RGB':
@@ -498,20 +393,18 @@ def detect_faces_optimized(frames, max_faces=MAX_FACES):
     return None
 
 def process_prediction(frames_b64):
-    """Optimized prediction logic with comprehensive error handling"""
+    """Optimized prediction logic"""
     try:
         if not model_info['loaded']:
             return {
                 'error': 'Model not loaded',
-                'details': 'Service temporarily unavailable' if not app.config['DEBUG'] else model_info['error']
+                'details': model_info['error']
             }, 503
 
-        # SECURITY: Validate input
-        is_valid, error_msg = validate_frames_input(frames_b64)
-        if not is_valid:
-            return {'error': error_msg}, 400
+        if not frames_b64:
+            return {'error': 'No frames provided'}, 400
 
-        logger.info(f"Received {len(frames_b64)} frames for prediction from {request.remote_addr}")
+        logger.info(f"Received {len(frames_b64)} frames for prediction")
         
         # OPTIMIZATION: Batch decode with smart sampling
         frames = batch_decode_frames(frames_b64)
@@ -559,13 +452,8 @@ def process_prediction(frames_b64):
         }, 200
         
     except Exception as e:
-        logger.error(f"Prediction error: {str(e)}")
-        if app.config['DEBUG']:
-            logger.error(traceback.format_exc())
-        
-        # SECURITY: Generic error message in production
-        error_msg = str(e) if app.config['DEBUG'] else "Internal server error during prediction"
-        return {'error': error_msg}, 500
+        logger.error(f"Prediction error: {e}", exc_info=True)
+        return {'error': str(e)}, 500
 
 # --- API ENDPOINTS ---
 @app.route('/health', methods=['GET'])
@@ -577,25 +465,18 @@ def health_check():
         'model_loaded': model_info['loaded'],
         'authenticated': False,
         'sequence_length': SEQUENCE_LENGTH,
-        'production_mode': not app.config['DEBUG'],
-        'rate_limiting': RATE_LIMIT_ENABLED,
         'optimizations': {
             'max_frames_processed': MAX_FRAMES_TO_PROCESS,
-            'max_frames_input': MAX_FRAMES_INPUT,
             'detection_stride': DETECTION_STRIDE,
             'face_detection_model': get_detection_model()
         }
     })
 
 @app.route('/auth/token', methods=['POST'])
-@limiter.limit(f"{RATE_LIMIT_PER_MINUTE} per minute")
 def generate_token():
     """Generate JWT token for authentication"""
     try:
         data = request.json
-        if not data:
-            return jsonify({'error': 'Request body required'}), 400
-            
         api_key = data.get('api_key')
         
         if not api_key or hash_api_key(api_key) != hash_api_key(API_KEY):
@@ -610,7 +491,7 @@ def generate_token():
         
         token = jwt.encode(payload, SECRET_KEY, algorithm='HS256')
         
-        logger.info(f"JWT token generated for {request.remote_addr}")
+        logger.info(f"JWT token generated for extension")
         
         return jsonify({
             'token': token,
@@ -620,11 +501,10 @@ def generate_token():
         
     except Exception as e:
         logger.error(f"Token generation error: {e}")
-        return jsonify({'error': 'Token generation failed'}), 500
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/predict', methods=['POST', 'OPTIONS'])
 @requires_auth
-@limiter.limit(f"{RATE_LIMIT_PER_MINUTE} per minute")
 def predict():
     """Main prediction endpoint - requires authentication"""
     if request.method == 'OPTIONS':
@@ -634,28 +514,22 @@ def predict():
     
     try:
         data = request.json
-        if not data:
-            return jsonify({'error': 'Request body required'}), 400
-            
         frames_b64 = data.get('frames', [])
         
         result, status_code = process_prediction(frames_b64)
         
         if status_code == 200:
             result['processing_time'] = round(time.time() - start_time, 2)
-            logger.info(f"Request completed in {result['processing_time']}s from {request.remote_addr}")
+            logger.info(f"Request completed in {result['processing_time']}s")
         
         return jsonify(result), status_code
 
     except Exception as e:
         logger.error(f"Endpoint error: {e}")
-        if app.config['DEBUG']:
-            logger.error(traceback.format_exc())
-        return jsonify({'error': 'Internal server error'}), 500
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/frame_analyze', methods=['POST', 'OPTIONS'])
 @requires_auth
-@limiter.limit(f"{RATE_LIMIT_PER_MINUTE} per minute")
 def frame_analyze():
     """Alternative endpoint name - requires authentication"""
     if request.method == 'OPTIONS':
@@ -667,18 +541,13 @@ def frame_analyze():
 @requires_auth
 def model_info_endpoint():
     """Get model information - requires authentication"""
-    info = {
+    return jsonify({
         'loaded': model_info['loaded'],
+        'path': model_info['path'],
+        'error': model_info['error'],
         'device': str(DEVICE),
         'model_filename': MODEL_FILENAME
-    }
-    
-    # Only show sensitive info in debug mode
-    if app.config['DEBUG']:
-        info['path'] = model_info['path']
-        info['error'] = model_info['error']
-    
-    return jsonify(info)
+    })
 
 @app.route('/model/reload', methods=['POST'])
 @requires_admin
@@ -688,72 +557,36 @@ def reload_model():
         data = request.json or {}
         model_path = data.get('model_path', None)
         
-        logger.info(f"Admin initiating model reload from {request.remote_addr}")
+        logger.info(f"Admin initiating model reload")
         success = load_model(model_path)
         
         if success:
             return jsonify({
                 'success': True,
                 'message': 'Model reloaded successfully',
-                'model_path': model_info['path'] if app.config['DEBUG'] else None
+                'model_path': model_info['path']
             })
         else:
-            error_msg = model_info['error'] if app.config['DEBUG'] else 'Model reload failed'
             return jsonify({
                 'success': False,
-                'error': error_msg
+                'error': model_info['error']
             }), 500
             
     except Exception as e:
         logger.error(f"Model reload error: {e}")
-        if app.config['DEBUG']:
-            logger.error(traceback.format_exc())
-        return jsonify({'error': 'Model reload failed'}), 500
-
-# --- ERROR HANDLERS ---
-@app.errorhandler(413)
-def request_entity_too_large(error):
-    """Handle requests that exceed MAX_CONTENT_LENGTH"""
-    return jsonify({
-        'error': 'Request too large',
-        'max_size_mb': app.config['MAX_CONTENT_LENGTH'] / (1024 * 1024)
-    }), 413
-
-@app.errorhandler(429)
-def ratelimit_handler(e):
-    """Handle rate limit exceeded"""
-    return jsonify({
-        'error': 'Rate limit exceeded',
-        'message': str(e.description)
-    }), 429
-
-@app.errorhandler(500)
-def internal_error(error):
-    """Handle internal server errors"""
-    logger.error(f"Internal server error: {error}")
-    return jsonify({
-        'error': 'Internal server error',
-        'message': 'Please try again later'
-    }), 500
+        return jsonify({'error': str(e)}), 500
 
 @app.after_request
 def after_request(response):
-    """Add security headers to all responses"""
     response.headers.add('Access-Control-Allow-Origin', '*')
     response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-API-Key')
     response.headers.add('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
-    
-    # Security headers
-    response.headers.add('X-Content-Type-Options', 'nosniff')
-    response.headers.add('X-Frame-Options', 'DENY')
-    response.headers.add('X-XSS-Protection', '1; mode=block')
-    
     return response
 
 # --- MAIN EXECUTION ---
 if __name__ == '__main__':
     print("\n" + "="*70)
-    print("🚀🔒 VERIFEED PREDICTION SERVER - PRODUCTION SECURED")
+    print("🚀🔒 VERIFEED PREDICTION SERVER - SECURED + OPTIMIZED")
     print("="*70)
     print(f"Device: {DEVICE}")
     print(f"Models Directory: {MODELS_DIR}")
@@ -765,15 +598,9 @@ if __name__ == '__main__':
     print("\n🔐 Security Features:")
     print("  ✓ API Key Authentication")
     print("  ✓ JWT Token Support")
-    print("  ✓ CORS Restricted to Allowed Origins")
-    print("  ✓ Admin-Only Model Reload" + (" [DISABLED]" if not ALLOW_MODEL_RELOAD else ""))
+    print("  ✓ CORS Restricted to Extension Origins")
+    print("  ✓ Admin-Only Model Reload")
     print("  ✓ Cached API Key Hashing")
-    print("  ✓ Path Traversal Prevention")
-    print("  ✓ Input Validation & Sanitization")
-    print(f"  ✓ Rate Limiting: {RATE_LIMIT_ENABLED}")
-    print(f"  ✓ Max Content Size: {app.config['MAX_CONTENT_LENGTH'] / (1024*1024):.0f}MB")
-    print(f"  ✓ Max Frames Input: {MAX_FRAMES_INPUT}")
-    print(f"  ✓ Production Mode: {not app.config['DEBUG']}")
     print("\n⚡ Performance Optimizations:")
     print(f"  ✓ Max Frames to Process: {MAX_FRAMES_TO_PROCESS}")
     print(f"  ✓ Detection Stride: {DETECTION_STRIDE}")
@@ -784,38 +611,11 @@ if __name__ == '__main__':
     print("\n📡 Available Endpoints:")
     print("  - GET  /health (Public)")
     print("  - POST /auth/token (API Key → JWT)")
-    print("  - POST /predict (Authenticated + Rate Limited)")
-    print("  - POST /frame_analyze (Authenticated + Rate Limited)")
+    print("  - POST /predict (Authenticated)")
+    print("  - POST /frame_analyze (Authenticated)")
     print("  - GET  /model/info (Authenticated)")
-    print("  - POST /model/reload (Admin Only" + (" - DISABLED)" if not ALLOW_MODEL_RELOAD else ")"))
-    
-    if RATE_LIMIT_ENABLED:
-        print("\n🚦 Rate Limits:")
-        print(f"  - Per Minute: {RATE_LIMIT_PER_MINUTE}")
-        print(f"  - Per Hour: {RATE_LIMIT_PER_HOUR}")
-        print(f"  - Per Day: {RATE_LIMIT_PER_DAY}")
-    
-    print("\n⚠️  IMPORTANT: Using Waitress for production deployment")
+    print("  - POST /model/reload (Admin Only)")
+    print("\n⚠️  IMPORTANT: Update API keys in environment variables!")
     print("="*70 + "\n")
     
-    # Use Waitress for production serving
-    try:
-        from waitress import serve
-        print("🚀 Starting Waitress WSGI Server...")
-        print(f"📍 Listening on http://0.0.0.0:5000")
-        print("✓ Press CTRL+C to stop\n")
-        
-        serve(
-            app,
-            host='0.0.0.0',
-            port=5000,
-            threads=4,  # Thread pool size
-            channel_timeout=REQUEST_TIMEOUT,
-            cleanup_interval=30,
-            connection_limit=1000,
-            ident=None  # Don't expose server version
-        )
-    except ImportError:
-        print("⚠️  Waitress not installed. Install with: pip install waitress")
-        print("⚠️  Falling back to Flask development server (NOT FOR PRODUCTION)")
-        app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)
+    app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)

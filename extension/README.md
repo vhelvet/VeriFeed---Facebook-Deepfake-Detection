@@ -18,7 +18,7 @@ A Browser extension that embeds directly on Facebook posts to detect deepfake vi
 
 ### Backend Setup
 ```bash
-cd verifeed-backend
+cd backend/detection-api
 pip install -r requirements.txt
 python app.py
 ```
@@ -30,7 +30,7 @@ The backend server will start on `http://localhost:5000`
 1. Open Chrome and go to `chrome://extensions/`
 2. Enable "Developer mode" (toggle in top-right corner)
 3. Click "Load unpacked"
-4. Select the `verifeed-extension` folder
+4. Select the `extension` folder
 5. The VeriFeed extension should now appear in your extensions list
 
 ## Usage
@@ -51,7 +51,7 @@ The backend server will start on `http://localhost:5000`
 ## File Structure
 
 ```
-verifeed-extension/
+extension/
 ├── manifest.json          # Browser extension configuration
 ├── content.js            # Main content script for Facebook
 ├── background.js         # Background service worker
@@ -73,7 +73,7 @@ The extension communicates with a Flask backend that provides:
 
 You can test the extension using the included test file:
 ```bash
-open verifeed-extension/test-extension.html
+open extension/test-extension.html
 ```
 
 ## Troubleshooting
