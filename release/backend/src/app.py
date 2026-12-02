@@ -40,8 +40,15 @@ app.config['MAX_CONTENT_LENGTH'] = int(os.environ.get('MAX_CONTENT_MB', '100')) 
 
 # Security Keys
 SECRET_KEY = os.environ.get('JWT_SECRET_KEY', secrets.token_hex(32))
-API_KEY = os.environ.get('API_KEY', '5hTeoaOm5m-91clhe2iVqKy2jpkiN54JLQ4vNbiDodU')
-ADMIN_API_KEY = os.environ.get('ADMIN_API_KEY', 'rtiyXgE920lCbBdo0-ZTVmS6nKwA1IOGqCX_SUXUlFI')
+API_KEY = os.environ.get('API_KEY') or ''
+ADMIN_API_KEY = os.environ.get('ADMIN_API_KEY') or ''
+if not API_KEY:
+    # No key configured: generate a throwaway one so the server never runs with a published default.
+    API_KEY = secrets.token_urlsafe(32)
+    print("WARNING: API_KEY is not set. Generated a temporary key for this run; "
+          "set API_KEY in .env and use the same value in the extension.")
+if not ADMIN_API_KEY:
+    ADMIN_API_KEY = secrets.token_urlsafe(32)
 
 # DoS Prevention Settings
 MAX_FRAMES_INPUT = int(os.environ.get('MAX_FRAMES_INPUT', '600'))  # Absolute max frames accepted
@@ -54,7 +61,6 @@ RATE_LIMIT_PER_DAY = os.environ.get('RATE_LIMIT_PER_DAY', '1000')
 # Model Security
 ALLOW_MODEL_RELOAD = os.environ.get('ALLOW_MODEL_RELOAD', 'false').lower() == 'true'
 
-print(f"🔑 DEBUG: Backend is using API_KEY: {API_KEY[:10]}...{API_KEY[-10:]}")
 print(f"🛡️  Production Mode: {not app.config['DEBUG']}")
 print(f"🚦 Rate Limiting: {RATE_LIMIT_ENABLED}")
 print(f"📦 Max Content Size: {app.config['MAX_CONTENT_LENGTH'] / (1024*1024):.0f}MB")
