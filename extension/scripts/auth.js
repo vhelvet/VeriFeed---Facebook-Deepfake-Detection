@@ -5,11 +5,11 @@
 
 class VerifeedAuth {
     constructor() {
-        this.apiUrl = 'http://localhost:5000';
-        this.apiKey = 'PASTE_YOUR_API_KEY_HERE';  // must match API_KEY in the backend's .env
+        this.apiUrl = 'https://verifeed-facebook-deepfake-detection-production-6b6e.up.railway.app';
+        this.apiKey = 'PASTE_YOUR_API_KEY_HERE';  // must match API_KEY on the backend
         this.token = null;
         this.tokenExpiry = null;
-        
+    
         this.loadToken();
     }
 

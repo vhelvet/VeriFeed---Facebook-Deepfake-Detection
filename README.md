@@ -25,7 +25,7 @@ where they actually see it. VeriFeed puts a detector inside the feed.
 ## How it works
 
 ```
-Facebook page                       Chrome extension (MV3)                      Flask API (secured.py)
+Facebook page                       Chrome extension (MV3)                      Flask API (src/app.py)
 ─────────────                       ──────────────────────                      ──────────────────────
 <video> appears in feed  ──►  MutationObserver finds the video
                               captures frames to <canvas> (JPEG, base64)
@@ -49,7 +49,7 @@ Facebook page                       Chrome extension (MV3)                      
 - Popup with an on/off switch, server status and settings. JWT tokens are cached and refreshed
   automatically.
 
-**Detection API (`backend/detection-api/secured.py`)**
+**Detection API (`backend/detection-api/src/app.py`, deployed on Railway)**
 - `POST /predict` and `POST /frame_analyze`: frame-sequence classification
 - API-key → JWT authentication, admin-only model endpoints, configurable CORS origins
 - Rate limiting (Flask-Limiter), request size limits, frame-count limits and base64 validation against abuse
@@ -67,6 +67,9 @@ Facebook page                       Chrome extension (MV3)                      
 
 **Model**
 - ResNeXt-50 (ImageNet weights) frame encoder → 2-layer bidirectional LSTM → classifier, 20-frame sequences at 112×112
+- Training scripts in `ml/training/` (`train_model7.py`: ResNeXt-50 + 2-layer BiLSTM, 20-frame sequences,
+  stratified 70/30 split, up to 40 epochs), with a confusion matrix for every saved checkpoint in
+  `ml/training/models4/`, `ml/training/models7-1/` and `ml/training/logs/`
 - Training code in `ml/deepfake_detection/` (PyTorch) and notebooks in `ml/notebooks/`, using FaceForensics++,
   Celeb-DF and DFDC data
 
@@ -85,18 +88,18 @@ Requires Python 3.10+ and a C++ build toolchain for `dlib` (CMake + compiler).
 git clone https://github.com/vhelvet/verifeed.git
 cd verifeed/backend/detection-api
 python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
-pip install -r requirements_production.txt
-python generate_keys.py                              # prints fresh keys
+pip install -r requirements.txt
+python src/keys.py                                   # prints fresh keys
 cp .env.example .env                                 # paste the keys into .env
-python secured.py                                    # http://localhost:5000
+python src/app.py                                    # http://localhost:5000
 ```
 
-`secured.py` loads `models/model_acc_88.89_epoch25_20251108_095329.pt`. The model checkpoints are stored with
-**Git LFS**: run `git lfs pull` after cloning. Set `MODELS_DIR` if you keep them somewhere else.
+The API loads `model_acc_91.43_epoch12_20251110_204221.pt`, downloaded from `MODEL_URL` at startup or read from
+`models/`. See [backend/detection-api/README.md](backend/detection-api/README.md).
 
 ### 2. Extension
 
-1. Put the backend's `API_KEY` in `extension/auth.js` and `extension/content.js` (`PASTE_YOUR_API_KEY_HERE`).
+1. Put the backend's `API_KEY` in `extension/scripts/auth.js` (`PASTE_YOUR_API_KEY_HERE`). See [extension/README.md](extension/README.md).
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder.
 3. Add the extension's ID to `ALLOWED_ORIGINS` in `.env` (`chrome-extension://<id>`) and restart the backend.
 4. Open Facebook and play a video.
@@ -112,7 +115,7 @@ See [backend/web-api/README.md](backend/web-api/README.md): `cd backend/web-api`
 
 ### 5. API checks
 
-With the server running: `python test_api.py`, `python test_auth.py`, `python test_security.py` (set `API_KEY` at the
+With the server running: `python scripts/test_api.py`, `scripts/test_auth.py`, `scripts/test_security.py` (in `backend/detection-api/`) (set `API_KEY` at the
 top of the scripts first). `ml/deepfake_detection/test_basic.py` checks the model package without a server.
 
 ## Repository layout
@@ -120,12 +123,12 @@ top of the scripts first). `ml/deepfake_detection/test_basic.py` checks the mode
 ```
 frontend/                   VeriFeed website (Vue 3 + Vite): landing page, sign-up/login, feedback
 backend/
-  detection-api/            Flask detection API: secured.py (maintained), models/, deployment scripts, API test scripts
-    legacy/                 earlier iterations of the detection API
+  detection-api/            Flask detection API (deployed): src/app.py, Dockerfile, Procfile, scripts/, legacy/
   web-api/                  Django REST API for the website (accounts, reviews, feedback) + tests
 extension/                  Chrome extension (content script, popup, auth, NLG)
 ml/
   deepfake_detection/       PyTorch model, dataset loader, training and prediction code
+  training/                 VeriFeed's training scripts (train_model*.py), data collection, confusion matrices
   notebooks/                preprocessing / training / prediction notebooks (from the original project)
   experiments/              Xception backbone experiment checkpoint
 docs/
