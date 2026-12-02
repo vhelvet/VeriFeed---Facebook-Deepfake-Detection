@@ -68,6 +68,6 @@ echo.
 
 REM Start the server
 echo Starting server...
-python deepfake_prediction_secure.py
+python src\app.py
 
 pause
