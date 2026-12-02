@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Databases and logs
+*.sqlite3
+*.log
+
+# User uploads (default.jpg is the only tracked image)
+media/*
+!media/profile_pics/
+media/profile_pics/*
+!media/profile_pics/default.jpg
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
