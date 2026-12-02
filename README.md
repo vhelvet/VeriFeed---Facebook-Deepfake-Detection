@@ -1,8 +1,28 @@
+<img src="docs/screenshots/hero.png" alt="VeriFeed — deepfake detection for the Facebook feed" width="100%">
+
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/verifeed-deepfake-video-d/achegfhedagpghgdjdaijklhpnhjcllj"><img src="https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Web Store"></a>
+  <a href="frontend/public/VeriFeed%20Demo.mp4"><img src="https://img.shields.io/badge/Watch-Demo_video-EC4899?style=for-the-badge&logo=youtube&logoColor=white" alt="Demo video"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-6366F1?style=for-the-badge" alt="GPL-3.0"></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch">
+  <img src="https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white" alt="OpenCV">
+  <img src="https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask">
+  <img src="https://img.shields.io/badge/Django_REST-A30000?style=flat-square&logo=django&logoColor=white" alt="Django REST Framework">
+  <img src="https://img.shields.io/badge/Vue-35495E?style=flat-square&logo=vuedotjs&logoColor=4FC08D" alt="Vue">
+  <img src="https://img.shields.io/badge/Tailwind-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Chrome_Extension-MV3-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome Extension MV3">
+  <img src="https://img.shields.io/badge/Railway-0B0D0E?style=flat-square&logo=railway&logoColor=white" alt="Railway">
+</p>
+
 # VeriFeed: Deepfake Detection for Facebook Videos
 
 VeriFeed is a Chrome extension and Flask API that check videos in the Facebook feed for signs of face-swap deepfakes.
 The extension captures frames from a video while you scroll, the API classifies them with a ResNeXt-50 + bidirectional
-LSTM model, and the result appears on the post with a plain-language explanation.
+LSTM model, and the result appears on the post with a plain-language explanation. The extension is published on the
+[Chrome Web Store](https://chromewebstore.google.com/detail/verifeed-deepfake-video-d/achegfhedagpghgdjdaijklhpnhjcllj) and its backend runs on Railway.
 
 Everything for VeriFeed lives in this repository: `frontend/` (website), `backend/` (detection API and website API),
 `extension/` (Chrome extension) and `ml/` (model training).
@@ -11,9 +31,22 @@ Capstone project by Angel Melindo ([@vhelvet](https://github.com/vhelvet)), Prin
 open-source [Deepfake Detection using Deep Learning](https://github.com/abhijitjadhav1998/Deepfake_detection_using_deep_learning)
 project by Abhijit Jadhav et al. (GPL-3.0). See [Acknowledgments](#acknowledgments) for what came from that project.
 
+## Screenshots
+
+<table>
+<tr>
+<td width="62%"><img src="docs/screenshots/website-hero.png" alt="VeriFeed website"><br><sub><b>Website</b>: landing page (<code>frontend/</code>)</sub></td>
+<td width="38%"><img src="docs/screenshots/extension-verdict.png" alt="Extension verdict panel"><br><sub><b>Extension</b>: verdict and plain-language explanation on a Facebook video</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/website-features.png" alt="Features"><br><sub>Feature overview</sub></td>
+<td><img src="docs/screenshots/website-how-it-works.png" alt="How it works"><br><sub>How it works</sub></td>
+</tr>
+</table>
+
 ## Demo
 
-Screen recordings of the extension and website are in the repo:
+Full screen recordings of the extension and website:
 [VeriFeed Demo.mp4](frontend/public/VeriFeed%20Demo.mp4) ·
 [verifeed screen record.mp4](frontend/public/verifeed%20screen%20record.mp4)
 
