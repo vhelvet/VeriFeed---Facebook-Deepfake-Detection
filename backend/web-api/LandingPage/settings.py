@@ -16,7 +16,7 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY
-SECRET_KEY = os.environ.get('SECRET_KEY', '***REMOVED***')
+SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-only-insecure-key-change-me')
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 # ALLOWED HOSTS
@@ -93,7 +93,7 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
 
-# DATABASE - Railway MySQL
+# DATABASE - MySQL when configured (Railway sets MYSQL*), otherwise local SQLite
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
@@ -108,6 +108,9 @@ DATABASES = {
         },
     }
 }
+
+if not (os.environ.get('MYSQLHOST') or os.environ.get('MYSQLDATABASE')):
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
 
 # REST FRAMEWORK
 REST_FRAMEWORK = {

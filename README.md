@@ -11,6 +11,12 @@ Capstone project by Angel Melindo ([@vhelvet](https://github.com/vhelvet)), Prin
 open-source [Deepfake Detection using Deep Learning](https://github.com/abhijitjadhav1998/Deepfake_detection_using_deep_learning)
 project by Abhijit Jadhav et al. (GPL-3.0). See [Acknowledgments](#acknowledgments) for what came from that project.
 
+## Demo
+
+Screen recordings of the extension and website are in the repo:
+[VeriFeed Demo.mp4](frontend/public/VeriFeed%20Demo.mp4) ·
+[verifeed screen record.mp4](frontend/public/verifeed%20screen%20record.mp4)
+
 ## Problem
 
 Deepfake videos spread on social feeds faster than they can be fact-checked, and most viewers have no way to check a video
@@ -50,9 +56,13 @@ Facebook page                       Chrome extension (MV3)                      
 - Face detection and cropping with `face_recognition` before inference, with smart frame sampling for long clips
 - All configuration via environment variables (`.env.example`)
 
+**Website (`frontend/`)**
+- Vue 3 + Vite + Tailwind landing site: how it works, install guide, demo video, FAQ, and an account area with
+  sign-up/login (e-mailed one-time codes), profile pictures and feedback. See [frontend/README.md](frontend/README.md)
+
 **Website API (`backend/web-api/`)**
-- Django REST Framework service for the VeriFeed website: JWT accounts, profile pictures, per-service reviews with
-  “helpful” votes and rating summaries, and user feedback
+- Django REST Framework service for the website: JWT accounts, e-mailed one-time codes and optional two-step
+  verification (SendGrid), profile pictures, reviews with “helpful” votes, and feedback. Deployed on Railway
 - 7 API tests, run by GitHub Actions on every change to `backend/web-api/`. See [backend/web-api/README.md](backend/web-api/README.md)
 
 **Model**
@@ -63,7 +73,7 @@ Facebook page                       Chrome extension (MV3)                      
 ## Tech stack
 
 Python · PyTorch · torchvision · face_recognition (dlib) · OpenCV · Flask · Flask-Limiter · PyJWT ·
-JavaScript (Chrome Extension Manifest V3) · HTML/CSS · Django REST Framework · SimpleJWT · MySQL/SQLite · GitHub Actions
+JavaScript (Chrome Extension Manifest V3) · Vue 3 · Vite · Tailwind CSS · HTML/CSS · Django REST Framework · SimpleJWT · MySQL/SQLite · GitHub Actions
 
 ## Getting started
 
@@ -95,7 +105,12 @@ python secured.py                                    # http://localhost:5000
 
 See [backend/web-api/README.md](backend/web-api/README.md): `cd backend/web-api`, `pip install -r requirements.txt`, `python manage.py migrate`, `python manage.py runserver`.
 
-### 4. API checks
+### 4. Website
+
+`cd frontend && cp .env.example .env && npm install && npm run dev`, then open `http://localhost:5173`
+(with the website API running). See [frontend/README.md](frontend/README.md).
+
+### 5. API checks
 
 With the server running: `python test_api.py`, `python test_auth.py`, `python test_security.py` (set `API_KEY` at the
 top of the scripts first). `ml/deepfake_detection/test_basic.py` checks the model package without a server.
@@ -103,7 +118,7 @@ top of the scripts first). `ml/deepfake_detection/test_basic.py` checks the mode
 ## Repository layout
 
 ```
-frontend/                   VeriFeed website (Vue.js), to be added
+frontend/                   VeriFeed website (Vue 3 + Vite): landing page, sign-up/login, feedback
 backend/
   detection-api/            Flask detection API: secured.py (maintained), models/, deployment scripts, API test scripts
     legacy/                 earlier iterations of the detection API

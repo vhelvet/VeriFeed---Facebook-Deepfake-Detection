@@ -42,7 +42,7 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = ['id', 'service_name', 'rating', 'comment', 'created_at']
+        fields = ['id', 'service_name', 'rating', 'comment', 'created_at', 'user', 'stars_display', 'helpful_count', 'is_verified', 'user_has_voted_helpful']
         read_only_fields = ['user', 'helpful_count', 'is_verified']
 
     def get_user_has_voted_helpful(self, obj):
